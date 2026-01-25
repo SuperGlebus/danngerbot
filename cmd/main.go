@@ -1,16 +1,17 @@
 package main
 
 import (
-	"DangerBot/internal/config"
-	"DangerBot/internal/infra"
-	"DangerBot/internal/usecases"
-	"DangerBot/pkg/postgres"
 	"bufio"
 	"context"
 	"fmt"
 	"log"
 	"os"
 	"strings"
+
+	"DangerBot/internal/config"
+	"DangerBot/internal/infra"
+	"DangerBot/internal/usecases"
+	"DangerBot/pkg/postgres"
 
 	"github.com/go-faster/errors"
 	"github.com/gotd/td/session"
@@ -21,9 +22,7 @@ import (
 	"github.com/gotd/td/tg"
 )
 
-var (
-	targetChannels = map[int64]struct{}{2820362754: {}, 2915872230: {}, 3093861561: {}}
-)
+var targetChannels = map[int64]struct{}{2820362754: {}, 2915872230: {}, 3093861561: {}, 7162462375: {}, -1002038964514: {}}
 
 func main() {
 	// Инициализация конфига, ctx
@@ -132,7 +131,6 @@ func main() {
 			},
 		})
 	})
-
 	if err != nil {
 		fmt.Println("ERROR: ", err.Error())
 	}
