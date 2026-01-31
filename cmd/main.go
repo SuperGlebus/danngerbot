@@ -22,7 +22,7 @@ import (
 	"github.com/gotd/td/tg"
 )
 
-var targetChannels = map[int64]struct{}{2820362754: {}, 2915872230: {}, 3093861561: {}, 7162462375: {}, -1002038964514: {}}
+var targetChannels = map[int64]struct{}{2820362754: {}, 2915872230: {}, 3093861561: {}, 7162462375: {}, 2038964514: {}}
 
 func main() {
 	// Инициализация конфига, ctx
@@ -61,7 +61,13 @@ func main() {
 		if !ok || m.Out {
 			return nil
 		}
-		return msgProcessor.ProcessNewChannelMessage(ctx, m)
+		channelTitle := "Unknown Channel"
+		if peer, ok := m.PeerID.(*tg.PeerChannel); ok {
+			if channel, ok := e.Channels[peer.ChannelID]; ok {
+				channelTitle = channel.Title
+			}
+		}
+		return msgProcessor.ProcessNewChannelMessage(ctx, m, channelTitle)
 	})
 
 	gaps := updates.New(updates.Config{

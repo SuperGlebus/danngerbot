@@ -26,21 +26,21 @@ func NewMessageProcessor(bot interfaces.BotClient, repo interfaces.TgRepo, targe
 	}
 }
 
-func (p *messageProcessor) ProcessNewChannelMessage(ctx context.Context, msg *tg.Message) error {
+func (p *messageProcessor) ProcessNewChannelMessage(ctx context.Context, msg *tg.Message, channelTitle string) error {
 	peer := msg.GetPeerID()
 	if channelPeer, ok := peer.(*tg.PeerChannel); ok {
 		if _, ok := p.targetChannels[channelPeer.ChannelID]; !ok {
 			return nil
 		}
 	}
-	err := p.SendToAllWhoNeeds(ctx, msg)
+	err := p.SendToAllWhoNeeds(ctx, msg, channelTitle)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (p *messageProcessor) SendToAllWhoNeeds(ctx context.Context, msg *tg.Message) error {
+func (p *messageProcessor) SendToAllWhoNeeds(ctx context.Context, msg *tg.Message, channelTitle string) error {
 	allUsers, err := p.repo.GetAllUsers(ctx)
 	if err != nil {
 		log.Printf("Ошибка получения всех пользователей: %v", err)
@@ -52,7 +52,7 @@ func (p *messageProcessor) SendToAllWhoNeeds(ctx context.Context, msg *tg.Messag
 	for _, user := range allUsers {
 		go func(userID int64) {
 			defer wg.Done()
-			if err := p.checkKeywordsForUser(ctx, userID, msg); err != nil {
+			if err := p.checkKeywordsForUser(ctx, userID, msg, channelTitle); err != nil {
 				errCh <- fmt.Errorf("ошибка отправки сообщения пользователю %d: %v", userID, err)
 			}
 		}(user)
@@ -69,7 +69,7 @@ func (p *messageProcessor) SendToAllWhoNeeds(ctx context.Context, msg *tg.Messag
 	return nil
 }
 
-func (p *messageProcessor) checkKeywordsForUser(ctx context.Context, userId int64, msg *tg.Message) error {
+func (p *messageProcessor) checkKeywordsForUser(ctx context.Context, userId int64, msg *tg.Message, channelTitle string) error {
 	kwords, err := p.repo.GetKeywordsByUserId(ctx, userId)
 	if err != nil {
 		log.Printf("Ошибка получения ключевых слов: %v", err)
@@ -81,7 +81,8 @@ func (p *messageProcessor) checkKeywordsForUser(ctx context.Context, userId int6
 	lmsg := strings.ToLower(msg.Message)
 	for _, kw := range kwords {
 		if strings.Contains(lmsg, kw.Keyword) {
-			return p.bot.SendMessage(ctx, userId, msg.Message)
+			notification := fmt.Sprintf("%s:%s", channelTitle, msg.Message)
+			return p.bot.SendMessage(ctx, userId, notification)
 		}
 	}
 	return nil
